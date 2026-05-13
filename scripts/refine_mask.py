@@ -40,7 +40,7 @@ def refine_segmentation_mask(mask_path, min_area_threshold=100):
 
     # Start from 1 to ignore the background (label 0)
     for i in range(1, num_labels):
-        area = stats
+        area = stats[i, cv2.CC_STAT_AREA]
         if area >= min_area_threshold:
             # Add the component to the final mask if it's large enough
             refined_mask[labels == i] = 255

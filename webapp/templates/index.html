@@ -3,545 +3,195 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SAR Oil Spill Detection</title>
-    
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
-    
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
-     crossorigin=""/>
-    
-    <style>
-        :root {
-            --sidebar-bg: #202123;
-            --main-bg: #343541;
-            --text-primary: #ececec;
-            --text-secondary: #c5c5d2;
-            --accent: #10a37f;
-            --accent-hover: #1a7f64;
-            --border: #4d4d4f;
-            --panel-bg: rgba(68, 70, 84, 0.9);
-            --input-bg: #40414f;
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: 'Inter', sans-serif;
-        }
-
-        body {
-            background-color: var(--main-bg);
-            color: var(--text-primary);
-            display: flex;
-            height: 100vh;
-            overflow: hidden;
-        }
-
-        /* Sidebar */
-        .sidebar {
-            width: 260px;
-            background-color: var(--sidebar-bg);
-            display: flex;
-            flex-direction: column;
-            padding: 0.5rem;
-            border-right: 1px solid rgba(255,255,255,0.1);
-            z-index: 100;
-            transition: transform 0.3s ease;
-        }
-
-        .new-chat-btn {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 12px;
-            border: 1px solid rgba(255,255,255,0.2);
-            border-radius: 6px;
-            color: var(--text-primary);
-            background: transparent;
-            cursor: pointer;
-            transition: background 0.2s;
-            margin-bottom: 20px;
-            font-size: 0.9rem;
-        }
-
-        .new-chat-btn:hover {
-            background-color: rgba(255,255,255,0.05);
-        }
-
-        .nav-section {
-            margin-bottom: 20px;
-        }
-
-        .nav-title {
-            font-size: 0.75rem;
-            color: var(--text-secondary);
-            padding: 0 12px;
-            margin-bottom: 8px;
-            font-weight: 500;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-        }
-
-        /* Toggle Switch */
-        .toggle-item {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 12px;
-            border-radius: 6px;
-            cursor: pointer;
-            transition: background 0.2s;
-            color: var(--text-primary);
-            font-size: 0.9rem;
-        }
-
-        .toggle-item:hover {
-            background-color: rgba(255,255,255,0.05);
-        }
-
-        .switch {
-            position: relative;
-            display: inline-block;
-            width: 40px;
-            height: 22px;
-        }
-
-        .switch input { 
-            opacity: 0;
-            width: 0;
-            height: 0;
-        }
-
-        .slider {
-            position: absolute;
-            cursor: pointer;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background-color: #565869;
-            transition: .3s;
-            border-radius: 34px;
-        }
-
-        .slider:before {
-            position: absolute;
-            content: "";
-            height: 16px;
-            width: 16px;
-            left: 3px;
-            bottom: 3px;
-            background-color: white;
-            transition: .3s;
-            border-radius: 50%;
-        }
-
-        input:checked + .slider {
-            background-color: var(--accent);
-        }
-
-        input:checked + .slider:before {
-            transform: translateX(18px);
-        }
-
-        /* Main Content */
-        .main-content {
-            flex-grow: 1;
-            display: flex;
-            flex-direction: column;
-            position: relative;
-        }
-
-        .top-bar {
-            height: 60px;
-            display: flex;
-            align-items: center;
-            padding: 0 20px;
-            justify-content: center;
-            border-bottom: 1px solid rgba(255,255,255,0.1);
-            background: var(--main-bg);
-            z-index: 10;
-        }
-
-        .top-bar h1 {
-            font-size: 1rem;
-            font-weight: 500;
-        }
-
-        /* Map Area */
-        .map-section {
-            flex-grow: 1;
-            position: relative;
-            display: flex;
-            flex-direction: column;
-        }
-
-        #map {
-            width: 100%;
-            height: 100%;
-            z-index: 1;
-            background-color: #1a1b1e;
-        }
-
-        /* Input Area (like chat prompt) */
-        .input-wrapper {
-            position: absolute;
-            bottom: 40px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 100%;
-            max-width: 768px;
-            padding: 0 20px;
-            z-index: 1000;
-        }
-
-        .upload-box {
-            background-color: var(--input-bg);
-            border: 1px solid rgba(255,255,255,0.15);
-            border-radius: 12px;
-            padding: 12px 16px;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            box-shadow: 0 0 15px rgba(0,0,0,0.5);
-            transition: border-color 0.2s;
-        }
-
-        .upload-box:focus-within {
-            border-color: rgba(255,255,255,0.4);
-        }
-
-        .file-btn {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            background: rgba(255,255,255,0.05);
-            padding: 8px 16px;
-            border-radius: 6px;
-            cursor: pointer;
-            color: var(--text-primary);
-            font-size: 0.95rem;
-            flex-grow: 1;
-            transition: background 0.2s;
-        }
-
-        .file-btn:hover {
-            background: rgba(255,255,255,0.1);
-        }
-
-        #file-input { display: none; }
-
-        .filename {
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            max-width: 400px;
-            color: var(--text-secondary);
-        }
-
-        .submit-btn {
-            background-color: var(--accent);
-            color: white;
-            border: none;
-            border-radius: 6px;
-            width: 40px;
-            height: 40px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: background 0.2s, opacity 0.2s;
-        }
-
-        .submit-btn:hover:not(:disabled) {
-            background-color: var(--accent-hover);
-        }
-
-        .submit-btn:disabled {
-            background-color: #565869;
-            cursor: not-allowed;
-            opacity: 0.5;
-        }
-
-        /* Results Panel */
-        .results-panel {
-            position: absolute;
-            top: 20px;
-            right: 20px;
-            width: 320px;
-            background: var(--panel-bg);
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
-            border: 1px solid rgba(255,255,255,0.1);
-            border-radius: 12px;
-            padding: 20px;
-            z-index: 1000;
-            display: none;
-            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
-            animation: fadeIn 0.3s ease-out;
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(-10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        .results-panel h3 {
-            font-size: 1rem;
-            font-weight: 500;
-            margin-bottom: 16px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .result-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 10px 0;
-            border-bottom: 1px solid rgba(255,255,255,0.05);
-            font-size: 0.9rem;
-        }
-        
-        .result-row:last-child {
-            border-bottom: none;
-        }
-
-        .result-label {
-            color: var(--text-secondary);
-        }
-
-        .result-val {
-            font-weight: 600;
-        }
-
-        /* Spinner */
-        .spinner {
-            width: 20px;
-            height: 20px;
-            border: 2px solid rgba(255,255,255,0.3);
-            border-radius: 50%;
-            border-top-color: #fff;
-            animation: spin 1s linear infinite;
-            display: none;
-        }
-
-        @keyframes spin { 100% { transform: rotate(360deg); } }
-
-        /* Leaflet overrides */
-        .leaflet-container {
-            background: #1a1b1e;
-        }
-        .leaflet-control-zoom {
-            border: none !important;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.5) !important;
-        }
-        .leaflet-control-zoom-in, .leaflet-control-zoom-out {
-            background-color: var(--panel-bg) !important;
-            color: var(--text-primary) !important;
-            border-color: rgba(255,255,255,0.1) !important;
-        }
-        .leaflet-control-zoom-in:hover, .leaflet-control-zoom-out:hover {
-            background-color: var(--input-bg) !important;
-        }
-    </style>
+    <title>OSD — SAR Oil Spill Detection System</title>
+    <meta name="description" content="AI-powered SAR oil spill detection using deep learning segmentation with U-Net, DeepLabV3, and Attention U-Net architectures.">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+    <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
 </head>
 <body>
 
-    <aside class="sidebar">
-        <button class="new-chat-btn" onclick="location.reload()">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-            New Analysis
-        </button>
+<!-- SIDEBAR -->
+<aside class="sidebar">
+    <div class="logo">
+        <div class="logo-icon">🛰️</div>
+        <div class="logo-text"><h2>OSD System</h2><span>Oil Spill Detection</span></div>
+    </div>
 
-        <div class="nav-section">
-            <div class="nav-title">Modules</div>
-            
-            <div class="toggle-item">
-                <span>Risk Assessment</span>
-                <label class="switch">
-                    <input type="checkbox" id="risk-toggle">
-                    <span class="slider"></span>
+    <div class="nav-label">Navigation</div>
+    <div class="nav-tabs">
+        <div class="nav-tab active" data-tab="detection" id="nav-detection">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+            Detection
+        </div>
+        <div class="nav-tab" data-tab="comparison" id="nav-comparison">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            Model Comparison
+        </div>
+        <div class="nav-tab" data-tab="temporal" id="nav-temporal">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            Temporal Analysis
+        </div>
+        <div class="nav-tab" data-tab="about" id="nav-about">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+            About
+        </div>
+    </div>
+
+    <div class="nav-label">Model Selection</div>
+    <div class="model-select-wrap">
+        <select class="model-select" id="model-select">
+            <option value="unet" selected>U-Net (Fast)</option>
+            <option value="deeplab">DeepLabV3 (Accurate)</option>
+            <option value="attention_unet">Attention U-Net (Advanced)</option>
+        </select>
+    </div>
+
+    <div class="sidebar-footer">
+        <div style="font-size:0.78rem;color:var(--text-muted)">
+            <span class="status-dot"></span><span id="model-status">Model: U-Net 2-Class</span>
+        </div>
+        <div style="font-size:0.7rem;color:var(--text-muted);margin-top:4px">Sentinel-1 SAR Pipeline · PyTorch</div>
+    </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main-content">
+    <header class="top-bar">
+        <h1>SAR Oil Spill Detection System</h1>
+        <div class="top-bar-right">
+            <span id="device-info">Device: CPU</span>
+            <span>v2.0</span>
+        </div>
+    </header>
+
+    <!-- TAB 1: Detection -->
+    <div class="tab-panel active" id="panel-detection">
+        <div id="map"></div>
+
+        <!-- Results Panel -->
+        <div class="results-panel" id="results-panel">
+            <div class="rp-header">
+                <h3><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Analysis Report</h3>
+            </div>
+            <div class="severity-gauge">
+                <svg class="gauge-svg" viewBox="0 0 160 100">
+                    <path d="M 20 90 A 60 60 0 0 1 140 90" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="10" stroke-linecap="round"/>
+                    <path id="gauge-arc" d="M 20 90 A 60 60 0 0 1 140 90" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round" stroke-dasharray="0 188.5"/>
+                    <text x="80" y="75" text-anchor="middle" fill="var(--text-primary)" font-size="22" font-weight="700" font-family="JetBrains Mono, monospace" id="gauge-score">0</text>
+                    <text x="80" y="92" text-anchor="middle" fill="var(--text-muted)" font-size="9" font-family="Inter, sans-serif">SEVERITY SCORE</text>
+                </svg>
+                <div class="severity-badge" id="severity-badge" style="background:rgba(76,175,80,0.15);color:#4CAF50;">MINIMAL</div>
+            </div>
+            <div class="metrics-grid">
+                <div class="metric-card"><div class="mc-label">Spill Area</div><div class="mc-value"><span id="res-area">0</span> <span class="mc-unit">km²</span></div></div>
+                <div class="metric-card"><div class="mc-label">Detected Spills</div><div class="mc-value" id="res-count">0</div></div>
+                <div class="metric-card"><div class="mc-label">Coast Distance</div><div class="mc-value"><span id="res-dist">—</span> <span class="mc-unit">km</span></div></div>
+                <div class="metric-card"><div class="mc-label">Oil Coverage</div><div class="mc-value"><span id="res-coverage">0</span><span class="mc-unit">%</span></div></div>
+            </div>
+            <div class="conf-bar-wrap">
+                <div class="conf-bar-label"><span>Model Confidence</span><span id="conf-pct">0%</span></div>
+                <div class="conf-bar-track"><div class="conf-bar-fill" id="conf-bar" style="width:0%"></div></div>
+            </div>
+            <div class="perf-row"><span class="pr-label">Model</span><span class="pr-val" id="res-model">U-Net</span></div>
+            <div class="perf-row"><span class="pr-label">Inference</span><span class="pr-val" id="res-infer">—</span></div>
+            <div class="perf-row"><span class="pr-label">Pipeline</span><span class="pr-val" id="res-pipeline">—</span></div>
+        </div>
+
+        <!-- Upload Box -->
+        <div class="upload-wrapper">
+            <form id="upload-form" class="upload-box">
+                <label for="file-input" class="file-label">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.2 15c.7-1.2 1-2.5.7-3.9-.6-2-2.4-3.5-4.4-3.5h-1.2c-.7-3-3.2-5.2-6.2-5.6-3-.3-5.9 1.3-7.3 4-1.2 2.5-1 6.5.5 8.8m8.7-1.6V21"/><path d="M16 16l-4-4-4 4"/></svg>
+                    <span class="fname" id="fname">Upload SAR Image (.tif, .png, .jpg)</span>
                 </label>
+                <input type="file" id="file-input" name="file" accept=".tif,.tiff,.png,.jpg,.jpeg">
+                <button type="submit" class="analyze-btn" id="submit-btn" disabled>
+                    <svg id="submit-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                    <div class="spinner" id="submit-spinner"></div>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- TAB 2: Comparison -->
+    <div class="tab-panel" id="panel-comparison">
+        <div class="compare-container">
+            <div class="compare-header"><h2>Model Comparison</h2><p>Compare two models side-by-side on the same SAR image</p></div>
+            <div class="compare-controls">
+                <select class="model-select" id="cmp-model-a"><option value="unet">U-Net</option><option value="deeplab">DeepLabV3</option><option value="attention_unet">Attention U-Net</option></select>
+                <span style="color:var(--text-muted);font-weight:600">VS</span>
+                <select class="model-select" id="cmp-model-b"><option value="deeplab" selected>DeepLabV3</option><option value="unet">U-Net</option><option value="attention_unet">Attention U-Net</option></select>
+                <label class="btn" for="cmp-file" style="cursor:pointer">Choose Image</label>
+                <input type="file" id="cmp-file" accept=".tif,.tiff,.png,.jpg,.jpeg" style="display:none">
+                <button class="btn btn-primary" id="cmp-run" disabled>Run Comparison</button>
             </div>
-            
-            <div class="toggle-item">
-                <span>Advanced Filtering</span>
-                <label class="switch">
-                    <input type="checkbox">
-                    <span class="slider"></span>
-                </label>
+            <div class="compare-grid" id="cmp-grid">
+                <div class="compare-card" id="cmp-card-a"><h4>🔵 Model A Results</h4><p style="color:var(--text-muted);font-size:0.85rem">Upload an image and run comparison</p></div>
+                <div class="compare-card" id="cmp-card-b"><h4>🟣 Model B Results</h4><p style="color:var(--text-muted);font-size:0.85rem">Results will appear here</p></div>
             </div>
         </div>
+    </div>
 
-        <div style="flex-grow: 1;"></div>
-        
-        <div style="padding: 12px; font-size: 0.8rem; color: var(--text-secondary); border-top: 1px solid rgba(255,255,255,0.1);">
-            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
-                <div style="width: 8px; height: 8px; border-radius: 50%; background-color: var(--accent);"></div>
-                Model: UNet 3-Class
+    <!-- TAB 3: Temporal -->
+    <div class="tab-panel" id="panel-temporal">
+        <div class="temporal-container">
+            <div class="compare-header"><h2>Temporal Spill Evolution</h2><p>Track oil spill growth, drift, and dispersion over time</p></div>
+            <div class="compare-controls">
+                <label class="btn" for="temp-file" style="cursor:pointer">Choose SAR Image</label>
+                <input type="file" id="temp-file" accept=".tif,.tiff,.png,.jpg,.jpeg" style="display:none">
+                <button class="btn btn-primary" id="temp-run" disabled>Simulate Evolution</button>
             </div>
-            <div>Sentinel-1 Pipeline</div>
-        </div>
-    </aside>
-
-    <main class="main-content">
-        <header class="top-bar">
-            <h1>OSD WebUI</h1>
-        </header>
-
-        <div class="map-section">
-            <div id="map"></div>
-            
-            <div class="results-panel" id="results-panel">
-                <h3>
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-                    Analysis Report
-                </h3>
-                <div class="result-row">
-                    <span class="result-label">Total Area</span>
-                    <span class="result-val"><span id="res-area">0</span> km²</span>
-                </div>
-                <div class="result-row">
-                    <span class="result-label">Detected Spills</span>
-                    <span class="result-val" id="res-count">0</span>
-                </div>
-                <div class="result-row" id="risk-row" style="display: none; transition: opacity 0.3s; opacity: 0;">
-                    <span class="result-label" style="color: #ffaa00;">Risk (Dist. to Coast)</span>
-                    <span class="result-val" style="color: #ffaa00;"><span id="res-dist">0</span> km</span>
-                </div>
-            </div>
-
-            <div class="input-wrapper">
-                <form id="upload-form" class="upload-box">
-                    <label for="file-input" class="file-btn">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.2 15c.7-1.2 1-2.5.7-3.9-.6-2-2.4-3.5-4.4-3.5h-1.2c-.7-3-3.2-5.2-6.2-5.6-3-.3-5.9 1.3-7.3 4-1.2 2.5-1 6.5.5 8.8m8.7-1.6V21"/><path d="M16 16l-4-4-4 4"/></svg>
-                        <span class="filename" id="filename-display">Select SAR Sentinel-1 Image (.tif)</span>
-                    </label>
-                    <input type="file" id="file-input" name="file" accept=".tif,.tiff">
-                    
-                    <button type="submit" class="submit-btn" id="submit-btn" disabled>
-                        <svg id="submit-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
-                        <div class="spinner" id="submit-spinner"></div>
-                    </button>
-                </form>
+            <div class="temporal-chart" id="temp-chart"><h4>📊 Spill Area Timeline</h4><div class="timeline-bars" id="timeline-bars"><p style="color:var(--text-muted);font-size:0.85rem;padding:20px">Upload an image to simulate temporal evolution</p></div></div>
+            <div class="compare-grid" id="temp-summary" style="display:none">
+                <div class="compare-card"><h4>📈 Growth Analysis</h4><div id="temp-growth"></div></div>
+                <div class="compare-card"><h4>🧭 Drift Trajectory</h4><div id="temp-drift"></div></div>
             </div>
         </div>
-    </main>
+    </div>
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
-     crossorigin=""></script>
+    <!-- TAB 4: About -->
+    <div class="tab-panel" id="panel-about">
+        <div class="about-container">
+            <h2>SAR Oil Spill Detection System</h2>
+            <p>An AI-powered system for automated detection, quantification, and severity assessment of marine oil spills from Synthetic Aperture Radar (SAR) satellite imagery.</p>
+            <h3>System Architecture</h3>
+            <div class="pipeline-flow">
+                <div class="pf-step">🛰️ SAR Image<br><small>Sentinel-1</small></div><span class="pf-arrow">→</span>
+                <div class="pf-step">🔧 Preprocess<br><small>Lee/Frost + CLAHE</small></div><span class="pf-arrow">→</span>
+                <div class="pf-step">🧠 DL Model<br><small>Segmentation</small></div><span class="pf-arrow">→</span>
+                <div class="pf-step">✨ Refinement<br><small>Morphological</small></div><span class="pf-arrow">→</span>
+                <div class="pf-step">📊 Analysis<br><small>Quantification</small></div><span class="pf-arrow">→</span>
+                <div class="pf-step">⚠️ Severity<br><small>Risk Score</small></div>
+            </div>
+            <h3>Deep Learning Models</h3>
+            <div class="arch-cards">
+                <div class="arch-card"><h4>U-Net</h4><p>Standard encoder-decoder with skip connections. 4 downsampling + 4 upsampling stages. ~13M parameters. Optimized for speed.</p></div>
+                <div class="arch-card"><h4>DeepLabV3</h4><p>ResNet-50 backbone with Atrous Spatial Pyramid Pooling (ASPP). Multi-scale feature extraction. ~40M parameters.</p></div>
+                <div class="arch-card"><h4>Attention U-Net</h4><p>U-Net enhanced with CBAM (Channel & Spatial Attention) gates at every skip connection. ~35M parameters. Best for subtle boundaries.</p></div>
+            </div>
+            <h3>Preprocessing Pipeline</h3>
+            <ul>
+                <li><strong>Lee Filter:</strong> Adaptive speckle reduction preserving edges</li>
+                <li><strong>Frost Filter:</strong> Exponentially weighted adaptive filter for heterogeneous scenes</li>
+                <li><strong>CLAHE:</strong> Contrast Limited Adaptive Histogram Equalization for local contrast</li>
+            </ul>
+            <h3>Severity Classification</h3>
+            <p>Multi-factor risk scoring (0–100) based on spill area, coastline proximity, spill count, and oil density. Outputs five severity levels: MINIMAL → LOW → MODERATE → HIGH → CRITICAL with actionable response recommendations.</p>
+            <h3>Dataset</h3>
+            <p>Training data based on the <strong>PANGAEA DARTIS-2019</strong> dataset: Sentinel-1 SAR patches from the Eastern Mediterranean Sea, with synthetic augmentation for class balance.</p>
+            <h3>Technology Stack</h3>
+            <ul>
+                <li><strong>Deep Learning:</strong> PyTorch, torchvision</li>
+                <li><strong>Image Processing:</strong> OpenCV, scikit-image, rasterio</li>
+                <li><strong>Geospatial:</strong> GeoPandas, Shapely, rasterio</li>
+                <li><strong>Web Framework:</strong> Flask + Leaflet.js</li>
+                <li><strong>Visualization:</strong> Leaflet maps, SVG gauges, CSS animations</li>
+            </ul>
+        </div>
+    </div>
+</main>
 
-    <script>
-        // Init Map
-        const map = L.map('map', {zoomControl: false}).setView([28.0, -90.0], 5);
-        L.control.zoom({ position: 'topright' }).addTo(map);
-
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-            attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
-            maxZoom: 19
-        }).addTo(map);
-
-        let imageOverlay = null;
-
-        // Elements
-        const fileInput = document.getElementById('file-input');
-        const filenameDisplay = document.getElementById('filename-display');
-        const submitBtn = document.getElementById('submit-btn');
-        const submitIcon = document.getElementById('submit-icon');
-        const submitSpinner = document.getElementById('submit-spinner');
-        const uploadForm = document.getElementById('upload-form');
-        const resultsPanel = document.getElementById('results-panel');
-        
-        const riskToggle = document.getElementById('risk-toggle');
-        const riskRow = document.getElementById('risk-row');
-
-        // Toggle Risk Assessment Module
-        riskToggle.addEventListener('change', (e) => {
-            if(e.target.checked) {
-                riskRow.style.display = 'flex';
-                setTimeout(() => riskRow.style.opacity = '1', 10);
-            } else {
-                riskRow.style.opacity = '0';
-                setTimeout(() => riskRow.style.display = 'none', 300);
-            }
-        });
-
-        // File Selection
-        fileInput.addEventListener('change', (e) => {
-            if (e.target.files.length > 0) {
-                filenameDisplay.textContent = e.target.files[0].name;
-                filenameDisplay.style.color = 'var(--text-primary)';
-                submitBtn.disabled = false;
-            } else {
-                filenameDisplay.textContent = 'Select SAR Sentinel-1 Image (.tif)';
-                filenameDisplay.style.color = 'var(--text-secondary)';
-                submitBtn.disabled = true;
-            }
-        });
-
-        // Form Submit
-        uploadForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            if (fileInput.files.length === 0) return;
-
-            const formData = new FormData();
-            formData.append('file', fileInput.files[0]);
-
-            // UI Loading
-            submitBtn.disabled = true;
-            submitIcon.style.display = 'none';
-            submitSpinner.style.display = 'block';
-            resultsPanel.style.display = 'none';
-
-            if (imageOverlay) map.removeLayer(imageOverlay);
-
-            try {
-                const res = await fetch('/predict', { method: 'POST', body: formData });
-                const data = await res.json();
-
-                submitSpinner.style.display = 'none';
-                submitIcon.style.display = 'block';
-                submitBtn.disabled = false;
-
-                if (res.ok) {
-                    document.getElementById('res-area').textContent = data.analysis.spill_area_km2;
-                    document.getElementById('res-count').textContent = data.analysis.num_spills;
-                    document.getElementById('res-dist').textContent = data.analysis.distance_to_coast_km;
-                    
-                    resultsPanel.style.display = 'block';
-
-                    const bounds = data.bounds;
-
-                    try {
-                        let parsedBounds = bounds;
-                        if(Array.isArray(bounds[0][0])) {
-                            const b = bounds[0][0]; // [west, south, east, north]
-                            parsedBounds = [[b[1], b[0]], [b[3], b[2]]];
-                        }
-                        
-                        imageOverlay = L.imageOverlay(data.mask_image_url, parsedBounds, { opacity: 0.8 }).addTo(map);
-                        map.fitBounds(parsedBounds);
-                    } catch(err) {
-                        console.error("Bounds parsing issue:", err, bounds);
-                    }
-                } else {
-                    alert('Error: ' + data.error);
-                }
-            } catch (err) {
-                submitSpinner.style.display = 'none';
-                submitIcon.style.display = 'block';
-                submitBtn.disabled = false;
-                alert('Analysis failed. Check console.');
-                console.error(err);
-            }
-        });
-    </script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="{{ url_for('static', filename='dashboard.js') }}"></script>
 </body>
 </html>

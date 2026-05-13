@@ -5,3 +5,11 @@ Pillow
 matplotlib
 scikit-image
 tqdm
+flask
+rasterio
+opencv-python
+geopandas
+scipy
+shapely
+seaborn
+pandas

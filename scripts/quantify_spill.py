@@ -21,8 +21,26 @@ def quantify_spill_properties(geotiff_path, refined_mask_path):
     with rasterio.open(geotiff_path) as src:
         transform = src.transform
         crs = src.crs
-        pixel_size_x, pixel_size_y = transform, -transform
-        pixel_area = pixel_size_x * pixel_size_y
+        pixel_size_x, pixel_size_y = transform[0], -transform[4]
+
+        # Convert pixel size from degrees to meters if CRS is geographic
+        if crs and crs.is_geographic:
+            import math
+            # Approximate center latitude of the image for conversion
+            center_row = src.height / 2
+            center_col = src.width / 2
+            center_lon, center_lat = rasterio.transform.xy(transform, center_row, center_col)
+            lat_rad = math.radians(center_lat)
+            # 1 degree latitude ≈ 111,320 meters
+            # 1 degree longitude ≈ 111,320 * cos(latitude) meters
+            meters_per_deg_lat = 111_320
+            meters_per_deg_lon = 111_320 * math.cos(lat_rad)
+            pixel_w_m = pixel_size_x * meters_per_deg_lon
+            pixel_h_m = pixel_size_y * meters_per_deg_lat
+            pixel_area_sq_m = pixel_w_m * pixel_h_m
+        else:
+            # CRS is already projected (units are meters)
+            pixel_area_sq_m = pixel_size_x * pixel_size_y
 
     mask = cv2.imread(refined_mask_path, cv2.IMREAD_GRAYSCALE)
     if mask is None:
@@ -34,7 +52,7 @@ def quantify_spill_properties(geotiff_path, refined_mask_path):
 
     for i, props in enumerate(regions):
         area_pixels = props.area
-        area_sq_meters = area_pixels * pixel_area
+        area_sq_meters = area_pixels * pixel_area_sq_m
         area_sq_km = area_sq_meters / 1_000_000
 
         # Get centroid in pixel coordinates (row, col)
